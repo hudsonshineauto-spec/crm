@@ -1,0 +1,728 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRM</title>
+<meta name="claude:search" content="A CRM for a car detailing business. Book jobs on a schedule, keep customers and their vehicles, price services by car, SUV or truck size, track paid and unpaid jobs, see who is due to rebook with ready-to-copy text messages, quickly enter old customers and their last visit, set reminders for when to reach out to each customer, text booking confirmations, and take payments through Stripe with Tap to Pay steps, QR code payment links and texted invoices. Clean layout with a yellow highlight, like a booking app or shop management tool. Can be installed as a desktop app.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["notifications"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a detailer's day book, quick to use between jobs, often on a phone
+   IDEA the job board on a detail shop wall: today's cars in time order, keys moving from booked to paid
+   PICTURE the week strip and the day's jobs with large hanging times, each card showing car, services, price and the next step
+   COLOUR white ground, ink #101418, warm yellow #ffd84a on the key figure and next-step buttons, slate for quiet text, red for unpaid or late
+   TYPE Manrope 800 for titles, times and money, Manrope 400-600 for text
+   LAYOUT laptop: name + KPI strip, tabs, week strip, job list; phone: same order stacked, cards full width */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#e9edf1);--mut:light-dark(#5b6672,#9aa6b2);--line:light-dark(#dfe3e8,#2a323a);--panel:light-dark(#f4f6f8,#171d23);--card:light-dark(#ffffff,#1d242b);--yel:#ffd84a;--red:light-dark(#c4271b,#ff6b5e);--grn:light-dark(#11804a,#4fd08f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:18px max(4vw,16px)}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800;text-wrap:balance}
+h2{font-size:20px;margin:0 0 10px;letter-spacing:-.01em}
+.top{display:flex;flex-wrap:wrap;gap:14px 32px;align-items:end;justify-content:space-between;border-bottom:1px solid var(--line)}
+.sub{color:var(--mut);margin:4px 0 0;font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px;flex:1 1 520px;max-width:760px}
+.kpi{padding:8px 14px;border:1px solid var(--line);border-radius:8px}
+.kpi b{display:block;font-size:22px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kpi span{font-size:13px;color:var(--mut)}
+.kpi.hi{background:var(--yel);border-color:var(--yel);color:#101418}.kpi.hi span{color:#3a3410}
+.kpi.warn b{color:var(--red)}
+nav{display:flex;gap:4px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--line)}
+nav a{padding:10px 14px;border-radius:8px;color:var(--mut);text-decoration:none;font-weight:600;min-height:44px}
+nav a.on{background:var(--ink);color:var(--bg)}
+nav .sp{flex:1}
+nav .badge{background:var(--red);color:#fff;border-radius:99px;font-size:12px;padding:0 7px;margin-left:4px}
+button{font:600 15px Manrope,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.go{background:var(--yel);color:#101418;border-color:var(--yel)}
+button.del{color:var(--red)}
+button.sm{min-height:36px;padding:0 12px;font-size:14px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.job:focus-visible{outline:3px solid #ffb800;outline-offset:2px}
+input,select,textarea{font:16px Manrope,system-ui,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:100%;min-height:44px}
+textarea{min-height:72px;resize:vertical}
+label{display:block;font-size:13px;font-weight:600;color:var(--mut)}
+label>input,label>select,label>textarea{margin-top:4px;color:var(--ink)}
+.view{display:none}.view.on{display:block}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:20px}
+.day{border:1px solid var(--line);border-radius:8px;padding:8px;text-align:left;min-height:76px;display:block;width:100%}
+.day .d{font-size:13px;color:var(--mut);font-weight:600}
+.day .n{font-size:20px;font-weight:800;display:block}
+.day .m{font-size:12px;color:var(--mut);white-space:nowrap}
+.day.today{border-color:var(--ink);border-width:2px}
+.day.has{background:var(--panel)}
+.dh3{font-size:15px;margin:22px 0 8px;display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.dh3 span{color:var(--mut);font-weight:600;white-space:nowrap}
+.job{display:grid;grid-template-columns:5.6em minmax(0,1fr) auto;gap:6px 14px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer;align-items:start}
+.job .tm{font-size:20px;font-weight:800;line-height:1.1;white-space:nowrap}
+.job .tm small{display:block;font-size:12px;color:var(--mut);font-weight:600;margin-top:4px}
+.job .nm{font-weight:700}
+.job .ln{font-size:14px;color:var(--mut)}
+.job .amt{text-align:right;display:grid;gap:6px;justify-items:end}
+.job .amt b{font-size:18px;white-space:nowrap}
+.job.cancelled{opacity:.5}.job.cancelled .nm{text-decoration:line-through}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--panel);white-space:nowrap;vertical-align:2px;margin-left:4px;color:var(--ink)}
+.pill.quote{background:color-mix(in srgb,#ffb800 25%,transparent)}
+.pill.progress{background:color-mix(in srgb,#3b82f6 22%,transparent)}
+.pill.done{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red)}
+.pill.paid{background:color-mix(in srgb,var(--grn) 18%,transparent);color:var(--grn)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tools input{flex:1 1 220px;width:auto}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{text-align:left;font-size:13px;color:var(--mut);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.click tbody tr{cursor:pointer}.click tbody tr:hover{background:var(--panel)}
+.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.svc td input{min-height:40px;padding:6px 8px}
+.svc td.n input{text-align:right;width:5.5em}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}
+.box{border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item .ln{font-size:13px;color:var(--mut)}
+.late{color:var(--red);font-weight:700}
+.empty{color:var(--mut);padding:20px;border:1px dashed var(--line);border-radius:10px;text-align:center}
+dialog{border:0;border-radius:12px;padding:0;width:min(700px,calc(100vw - 20px));max-height:calc(100dvh - 20px);background:var(--bg);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(10,14,18,.5)}
+.dhd{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:1}
+.dhd h2{margin:0}
+.dbd{padding:16px 18px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.full{grid-column:1/-1}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.sec{margin-top:22px;padding-top:14px;border-top:1px solid var(--line)}
+.veh{display:grid;grid-template-columns:4.5em minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr) 6.5em 44px;gap:6px;margin-bottom:6px}
+.veh input,.veh select{padding:8px}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px;margin-top:4px}
+.chk{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--ink);font-size:15px;font-weight:500;cursor:pointer;min-height:44px}
+.chk input{width:20px;height:20px;min-height:0;flex:none;accent-color:#101418}
+.chk span{flex:1}.chk b{white-space:nowrap}
+.chk:has(input:checked){border-color:var(--ink);background:var(--panel)}
+.total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:var(--yel);color:#101418;border-radius:8px;padding:10px 14px;margin-top:12px}
+.total b{font-size:26px;font-weight:800;white-space:nowrap}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.reach{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px;background:var(--panel)}
+.reach h3{margin:0 0 8px;font-size:15px}
+.job .cf{display:flex;gap:6px;flex-wrap:wrap;justify-content:end;align-items:center}
+.job .cf .btnl,.job .cf button{min-height:36px;font-size:14px}
+@media(max-width:600px){.job .amt{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.job .cf{justify-content:start}}
+.pay{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px;max-width:760px}
+.pay .big{font-size:clamp(30px,8vw,42px);font-weight:800;line-height:1.05;white-space:nowrap}
+.pay .prow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.steps{background:var(--panel);border-radius:10px;padding:12px 14px;margin-top:12px}
+.steps ol{margin:6px 0 0;padding-left:20px}
+.steps li{margin:4px 0}
+.qr{display:grid;place-items:center;background:#fff;padding:14px;border-radius:12px;margin:6px auto 0;width:max-content;max-width:100%}
+.tipgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:420px;margin:0 auto}.tipbig{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:84px;font-size:24px;font-weight:700;border-radius:14px}.tipbig small{font-size:14px;font-weight:500;opacity:.8}.tipno{min-height:48px;min-width:12em}
+.qr img,.qr canvas{width:240px;height:240px;max-width:100%}
+.warnl{color:var(--red);font-size:14px;font-weight:600;margin:8px 0 0}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:9;max-width:calc(100vw - 24px)}
+.toast.on{display:flex}.toast button{min-height:36px;background:transparent;color:var(--yel);border:0}
+.note{font-size:13px;color:var(--mut);margin:10px 0 0}
+.banner{background:var(--panel);font-size:14px;padding:8px max(4vw,16px);display:none}.banner.on{display:block}
+details summary{cursor:pointer;font-weight:700;padding:10px 0;min-height:44px}
+a.btnl{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border-radius:8px;font:600 14px Manrope,system-ui,sans-serif;text-decoration:none;border:1px solid var(--yel);background:var(--yel);color:#101418}
+.calhd{display:flex;align-items:center;gap:6px;margin-bottom:8px}.calhd .sp{flex:1}
+.calttl{border:0;background:none;padding:0 4px;font-size:clamp(24px,4vw,34px);font-weight:800;color:var(--ink);letter-spacing:-.02em}
+.calttl span{color:#d9a400;font-weight:700;display:none}.collapsed .calttl span{display:inline}
+.calwk,.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.calwk span{text-align:center;font-size:12px;font-weight:700;color:var(--mut);padding:4px 0}
+.cal{border-top:1px solid var(--line);grid-auto-rows:minmax(84px,calc((100dvh - 290px)/6))}
+.collapsed .cal{grid-auto-rows:auto}
+.cday{border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:4px 3px;display:flex;flex-direction:column;align-items:stretch;gap:2px;min-height:0;overflow:hidden;text-align:left;font-weight:500}
+.cday .dn{align-self:center;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;font-weight:700;font-size:15px}
+.cday.out .dn{color:var(--mut);opacity:.5}
+.cday.td .dn{color:#d9a400}
+.cday.sel .dn{background:var(--ink);color:var(--bg)}
+.cday.td.sel .dn{background:var(--yel);color:#101418}
+.cev{font-size:11px;line-height:1.3;padding:1px 4px;border-radius:4px;background:var(--panel);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cev.r{background:color-mix(in srgb,#ffb800 25%,transparent)}.cev.paid{background:color-mix(in srgb,var(--grn) 18%,transparent)}.cev.done{background:color-mix(in srgb,var(--red) 16%,transparent)}
+.cdots{display:none;justify-content:center;gap:3px;height:6px}.cdots i{width:6px;height:6px;border-radius:50%;background:var(--mut)}
+.collapsed .cev{display:none}.collapsed .cdots{display:flex}
+#calDay{display:none;margin-top:6px}.collapsed #calDay{display:block}
+@media(max-width:600px){.cev{display:none}.cdots{display:flex}.cal{grid-auto-rows:minmax(56px,calc((100dvh - 300px)/6))}}
+@media(max-width:600px){.grid2{grid-template-columns:minmax(0,1fr)}nav .sp{display:none}.week{grid-template-columns:repeat(7,minmax(52px,1fr));overflow-x:auto}.day{padding:6px}.day .m{display:none}.job{grid-template-columns:4.6em minmax(0,1fr)}.job .tm{font-size:17px}.job .amt{grid-column:2;justify-items:start;grid-auto-flow:column;align-items:center;justify-content:start;gap:10px}.veh{grid-template-columns:5em minmax(0,1fr) minmax(0,1fr)}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 8px}.stack td::before{content:attr(data-l);color:var(--mut);font-size:13px}}
+</style>
+</head>
+<body>
+<div id="banner" class="banner"></div>
+<header class="band top">
+  <div><h1 id="biz">Detailing CRM</h1><p class="sub" id="sum">Loading…</p></div>
+  <div class="kpis" id="kpis"></div>
+</header>
+<nav class="band" style="padding-block:8px">
+  <a href="#schedule" data-v="schedule">Schedule</a>
+  <a href="#payments" data-v="payments">Payments</a>
+  <a href="#calendar" data-v="calendar">Calendar</a>
+  <a href="#customers" data-v="customers">Customers</a>
+  <a href="#old" data-v="old">Old customers</a>
+  <a href="#todo" data-v="todo">To do<span class="badge" id="todoN" hidden></span></a>
+  <a href="#mass" data-v="mass">Mass text</a>
+  <span class="sp"></span>
+  <button id="install" hidden>Install app</button>
+  <button id="newCust">New customer</button>
+  <button class="go" id="newJob">Book a job</button>
+</nav>
+<main class="band">
+  <section class="view" id="v-schedule">
+    <p class="warnl" id="reachToday" hidden style="margin:0 0 12px"></p>
+    <div class="week" id="week"></div>
+    <div id="sched"></div>
+    <details id="pastBox"><summary>Past jobs</summary><div id="past"></div></details>
+  </section>
+  <section class="view" id="v-calendar">
+    <div class="calhd">
+      <button type="button" class="calttl" id="calTtl" aria-label="Show whole month"><span id="calArrow">‹</span> <b id="calMon"></b></button>
+      <span class="sp"></span>
+      <button type="button" class="sm" id="calPrev" aria-label="Previous">‹</button>
+      <button type="button" class="sm" id="calToday">Today</button>
+      <button type="button" class="sm" id="calNext" aria-label="Next">›</button>
+    </div>
+    <div class="calwk"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+    <div class="cal" id="cal"></div>
+    <div id="calDay"></div>
+  </section>
+  <section class="view" id="v-customers">
+    <div class="tools"><input id="q" type="search" placeholder="Search name, phone, car or plate" aria-label="Search customers"></div>
+    <div class="scroll"><table class="stack click"><thead><tr><th>Name</th><th>Phone</th><th>Vehicles</th><th class="num">Jobs</th><th class="num">Spent</th><th>Last visit</th></tr></thead><tbody id="ctab"></tbody></table></div>
+  </section>
+  <section class="view" id="v-old">
+    <div class="grid3" style="align-items:start">
+    <form class="box" id="fO" autocomplete="off">
+      <h2>Add an old customer</h2>
+      <p class="note" style="margin:0 0 12px">For people you've detailed before. Fill in what you know. Only the name is needed.</p>
+      <div class="grid2">
+        <label class="full">Name<input id="oName" required></label>
+        <label>Phone<input id="oPh" type="tel"></label>
+        <label>Email<input id="oEm" type="email"></label>
+        <label>Year<input id="oYr" inputmode="numeric" placeholder="2020"></label>
+        <label>Make<input id="oMk" placeholder="Toyota"></label>
+        <label>Model<input id="oMd" placeholder="RAV4"></label>
+        <label>Color<input id="oCo"></label>
+        <label>Size<select id="oSz"><option value="car">Car</option><option value="suv">SUV</option><option value="truck">Truck / van</option></select></label>
+        <label>Last visit (about)<input id="oDa" type="date"></label>
+      </div>
+      <label style="margin-top:12px">What they got last time</label><div class="checks" id="oSv"></div>
+      <div class="grid2" style="margin-top:12px">
+        <label>Amount they paid ($)<input id="oAmt" type="number" min="0" step="5" inputmode="decimal" placeholder="Uses your prices if blank"></label>
+        <label>How they found you<select id="oSrc"><option value="">Choose…</option><option>Referral</option><option>Google</option><option>Instagram</option><option>Facebook</option><option>TikTok</option><option>Nextdoor</option><option>Drive-by / sign</option><option>Repeat customer</option><option>Other</option></select></label>
+        <label class="full">Notes<textarea id="oNo"></textarea></label>
+      </div>
+      <div class="reach"><h3>When to reach out</h3><div class="grid2"><label>Reach out on<input id="oRe" type="date"></label><label>Reason<input id="oRw" placeholder="e.g. Offer a winter detail"></label></div><div class="quick" data-for="oRe"><button type="button" class="sm" data-add="14">2 weeks</button><button type="button" class="sm" data-add="30">1 month</button><button type="button" class="sm" data-add="60">2 months</button><button type="button" class="sm" data-add="90">3 months</button><button type="button" class="sm" data-add="0">Clear</button></div></div>
+      <div class="acts"><button class="go" type="submit">Add old customer</button><button type="reset">Clear</button></div>
+    </form>
+    <div class="box"><h2>Added so far</h2><div id="oList"></div></div>
+    </div>
+  </section>
+  <section class="view" id="v-todo">
+    <div class="grid3">
+      <div class="box"><h2>Reach out</h2><div id="reachL"></div></div>
+      <div class="box"><h2>Unpaid</h2><div id="unpaid"></div></div>
+      <div class="box"><h2>Quotes waiting</h2><div id="quotes"></div></div>
+      <div class="box"><h2>Due to rebook</h2><div id="rebook"></div><p class="note" id="rbNote"></p></div>
+    </div>
+  </section>
+  <section class="view" id="v-mass">
+    <div class="grid3" style="align-items:start">
+      <div class="box">
+        <h2>Your message</h2>
+        <label>Pick a message to start from</label>
+        <div class="quick" style="margin:4px 0 12px"><button type="button" class="sm" data-tpl="personal">With their name</button><button type="button" class="sm" data-tpl="basic">Basic (no name)</button><button type="button" class="sm go" data-tpl="xmas">🎄 Christmas gift cards</button><button type="button" class="sm go" data-tpl="xmasdeal">🎄 Gift cards, 10% off</button></div>
+        <label>Message<textarea id="mMsg" style="min-height:140px">Hi {name}, it's {biz}! I have openings this week for a detail. Just reply with a day that works for you.</textarea></label>
+        <p class="note">Write <b>{name}</b> and each person sees their own first name. Every customer gets their own separate text, not a group chat.</p>
+        <label style="margin-top:12px">Who gets it<select id="mWho"><option value="all">All customers with a phone number</option><option value="rebook">Only people due to rebook</option><option value="noup">Only people with nothing booked</option></select></label>
+        <div class="acts"><button type="button" id="mAll">Select all</button><button type="button" id="mNone">Select none</button><button type="button" id="mReset">Start over</button></div>
+      </div>
+      <div class="box">
+        <h2 id="mHead">Send one by one</h2>
+        <p class="note" style="margin:0 0 8px">Tap <b>Text</b> next to each person. Your texting app opens with their message ready, then just press send and come back for the next one.</p>
+        <div class="acts" style="margin:0 0 8px"><a class="btnl" id="mNext" href="#" target="_blank" rel="noopener">Text next person</a></div>
+        <div id="mList"></div>
+      </div>
+    </div>
+  </section>
+  <section class="view" id="v-payments">
+    <h2>Collect payment</h2>
+    <p class="note" style="margin:0 0 12px">Jobs that are done, happening today, or waiting to be paid.</p>
+    <div id="payList"></div>
+    <details style="max-width:760px"><summary>Collect for a different job</summary><select id="payOther" aria-label="Pick a job"></select></details>
+  </section>
+  <section class="view" id="v-services">
+    <h2>Price list</h2>
+    <p class="note" style="margin:0 0 10px">Prices by vehicle size. Edit any box and it saves when you leave it. Time is how long the job takes, used to show end times.</p>
+    <div class="scroll"><table class="svc"><thead><tr><th>Service</th><th class="num">Car</th><th class="num">SUV</th><th class="num">Truck / van</th><th class="num">Minutes</th><th></th></tr></thead><tbody id="stab"></tbody></table></div>
+    <div class="acts"><button id="addSvc">Add service</button></div>
+    <div class="sec" style="max-width:640px"><h2>Settings</h2>
+      <div class="grid2">
+        <label>Business name<input id="setBiz" placeholder="Detailing CRM"></label>
+        <label>Remind customers to rebook after (days)<input id="setRb" type="number" min="7" step="1" inputmode="numeric"></label>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="dC"><form id="fC">
+  <div class="dhd"><h2 id="dCt">Customer</h2><button type="button" data-close>Close</button></div>
+  <div class="dbd">
+    <div class="grid2">
+      <label>Name<input id="cName" required autocomplete="off"></label>
+      <label>Phone<input id="cPh" type="tel" autocomplete="off"></label>
+      <label>Email<input id="cEm" type="email" autocomplete="off"></label>
+      <label>How they found you<select id="cSrc"><option value="">Choose…</option><option>Referral</option><option>Google</option><option>Instagram</option><option>Facebook</option><option>TikTok</option><option>Nextdoor</option><option>Drive-by / sign</option><option>Repeat customer</option><option>Other</option></select></label>
+      <label class="full">Address (for mobile jobs)<input id="cAd" autocomplete="off"></label>
+    </div>
+    <div class="sec" style="margin-top:16px;padding-top:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><h2 style="margin:0">Vehicles</h2><button type="button" class="sm" id="addVeh">Add vehicle</button></div><div id="vehs"></div></div>
+    <div class="reach"><h3>When to reach out</h3><div class="grid2"><label>Reach out on<input id="cRe" type="date"></label><label>Reason<input id="cRw" placeholder="e.g. Ask about ceramic coating"></label></div><div class="quick" data-for="cRe"><button type="button" class="sm" data-add="14">2 weeks</button><button type="button" class="sm" data-add="30">1 month</button><button type="button" class="sm" data-add="60">2 months</button><button type="button" class="sm" data-add="90">3 months</button><button type="button" class="sm" data-add="0">Clear</button></div></div>
+    <label style="margin-top:12px">Notes (gate code, pets, problem areas, preferences)<textarea id="cNo"></textarea></label>
+    <div class="acts"><button class="pri" type="submit">Save customer</button><button type="button" class="go" id="cBook">Book a job</button><button type="button" id="cCopy">Copy rebook text</button><button type="button" class="del" id="cDel">Delete</button></div>
+    <div class="sec" id="cHistBox"><h2>Job history</h2><div id="cHist"></div></div>
+  </div>
+</form></dialog>
+
+<dialog id="dJ"><form id="fJ">
+  <div class="dhd"><h2 id="dJt">Job</h2><button type="button" data-close>Close</button></div>
+  <div class="dbd">
+    <div class="grid2">
+      <label>Customer<select id="jCu" required></select></label>
+      <label id="jVeW">Vehicle<select id="jVe"></select></label>
+      <div class="full grid2" id="jNewW" hidden>
+        <label>New customer name<input id="jNName" autocomplete="off"></label>
+        <label>Phone<input id="jNPh" type="tel" autocomplete="off"></label>
+        <label>Vehicle<input id="jNVeh" placeholder="2020 Toyota RAV4" autocomplete="off"></label>
+        <label>Size<select id="jNSz"><option value="car">Car</option><option value="suv">SUV</option><option value="truck">Truck / van</option></select></label>
+        <p class="note full" style="margin:0">They'll be saved to your customers when you save this job.</p>
+      </div>
+      <label>Date<input id="jDa" type="date" required></label>
+      <label>Start time<input id="jTi" type="time" step="900"></label>
+      <label hidden>Where<select id="jWh"><option value="mobile">Mobile</option></select></label>
+      <label>Status<select id="jSt"><option value="quote">Quote</option><option value="booked">Booked</option><option value="progress">In progress</option><option value="done">Done, not paid</option><option value="paid">Paid</option><option value="cancelled">Cancelled / no-show</option></select></label>
+      <label class="full" id="jAdW">Address (where you'll go). Leave blank if they're coming to you<input id="jAd" autocomplete="off"></label>
+    </div>
+    <p class="warnl" id="jWarn" hidden></p>
+    <label style="margin-top:14px">Services</label><div class="checks" id="jSv"></div>
+    <div class="grid2" style="margin-top:12px">
+      <label class="full">Description (what you're doing for this job, shows on the confirmation and invoice)<input id="jDesc" maxlength="200" placeholder="e.g. Interior deep clean + pet hair removal"></label>
+      <label>Discount (%)<input id="jDisc" type="number" min="0" max="100" step="1" inputmode="decimal" placeholder="0"></label>
+      <label class="full">Custom price ($). Type the total you agreed on, or leave blank for the normal price<input id="jCus" type="number" min="0" step="1" inputmode="decimal" placeholder="Normal price"></label>
+      <label>Extra charge or discount ($, use − for discount)<input id="jAdj" type="number" step="5" inputmode="decimal" placeholder="0"></label>
+      <label>Tip ($)<input id="jTip" type="number" min="0" step="1" inputmode="decimal" placeholder="0"></label>
+      <label>Deposit paid ($)<input id="jDep" type="number" min="0" step="5" inputmode="decimal" placeholder="0"></label>
+      <label>Payment method<select id="jPay"><option value="">Not paid yet</option><option>Cash</option><option>Card</option><option>Venmo</option><option>Zelle</option><option>Cash App</option><option>Stripe</option><option>Tap to Pay</option><option>Apple Pay</option><option>Check</option><option>Other</option></select></label>
+      <label class="full">Job notes (condition, extra work, before/after)<textarea id="jNo"></textarea></label>
+    </div>
+    <div class="total"><span id="jSumL">Total</span><b id="jTot">$0</b></div>
+    <div class="acts"><button class="pri" type="submit">Save job</button><button type="button" id="jConf">Copy confirmation text</button><button type="button" id="jRec">Copy receipt</button><button type="button" class="del" id="jDel">Delete</button></div>
+  </div>
+</form></dialog>
+
+<dialog id="dI"><div class="dhd"><h2>Send invoice</h2><button type="button" data-close>Close</button></div>
+  <div class="dbd"><p id="iStat" class="note" style="margin:0 0 8px"></p><label>Invoice text (you can edit it before sending)<textarea id="iTxt" style="min-height:280px"></textarea></label>
+  <div class="acts"><a class="btnl go" id="iSms" target="_blank" rel="noopener" href="#">Text invoice</a><button type="button" id="iCopy">Copy invoice</button><button type="button" id="iCheck">Check if paid</button></div>
+  <p class="note">The link opens a secure Stripe page where they pay by card or Apple Pay. Stripe emails them a receipt and invoice once they pay.</p></div>
+</dialog>
+
+<div class="toast" id="toast"><span id="tMsg"></span><button type="button" id="tUndo">Undo</button></div>
+
+<script>
+{
+const ST={quote:"Quote",booked:"Booked",progress:"In progress",done:"Unpaid",paid:"Paid",cancelled:"Cancelled"};
+const NEXT={quote:["booked","Book it"],booked:["progress","Start"],progress:["done","Finish"],done:["paid","Mark paid"]};
+const SIZES={car:"Car",suv:"SUV",truck:"Truck / van"};
+const S={customers:new Map(),jobs:new Map(),services:new Map(),settings:new Map()};
+let db=null,curC=null,curJ=null,undoFn=null,tt=0,desk=null,loaded=false;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const today=()=>ymd(new Date());
+const pd=s=>{const[y,m,d]=String(s).split("-").map(Number);return new Date(y,(m||1)-1,d||1)};
+const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const fD=(s,o)=>s?pd(s).toLocaleDateString(undefined,o||{weekday:"short",month:"short",day:"numeric"}):"";
+const fT=t=>{if(!t)return"Any time";let[h,m]=t.split(":").map(Number);const ap=h>=12?"PM":"AM";h=h%12||12;return h+":"+pad(m)+" "+ap};
+const endT=(t,mins)=>{if(!t||!mins)return"";const[h,m]=t.split(":").map(Number);const x=h*60+m+mins;return fT(pad(Math.floor(x/60)%24)+":"+pad(x%60))};
+const money=n=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",maximumFractionDigits:(+n%1?2:0)}).format(+n||0);
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const set=()=>S.settings.get("main")||{};
+const biz=()=>set().biz||"Detailing CRM";
+const rbDays=()=>+set().rebookDays||60;
+const first=n=>String(n||"").trim().split(/\s+/)[0]||"there";
+const vehName=v=>v?[v.year,v.make,v.model].filter(Boolean).join(" ")||"Vehicle":"";
+const custOf=j=>S.customers.get(j.customerId);
+const vehOf=j=>(custOf(j)?.vehicles||[]).find(v=>v.id===j.vehicleId);
+const svcList=()=>[...S.services.values()].sort((a,b)=>(a.order??99)-(b.order??99)||String(a.name).localeCompare(b.name));
+const price=(s,size)=>+(s?.["p_"+(size||"car")])||0;
+const jobMins=j=>(j.items||[]).reduce((t,i)=>t+(+i.mins||0),0);
+const baseTot=j=>(j.items||[]).reduce((t,i)=>t+(+i.price||0),0)+(+j.adj||0);
+const discPct=j=>Math.min(100,Math.max(0,+j.discPct||0));
+const discAmt=j=>Math.round(baseTot(j)*discPct(j))/100;
+const jobTotal=j=>Math.round((baseTot(j)-discAmt(j))*100)/100;
+const discLine=j=>discPct(j)?`Discount (${discPct(j)}% off): -${money(discAmt(j))}`:"";
+
+function save(col,o){S[col].set(o.id,o);render();if(db)db.doc(col+"/"+o.id).set(o).catch(e=>warn("Could not save: "+(e?.message||e)))}
+function drop(col,id){S[col].delete(id);render();if(db)db.doc(col+"/"+id).delete().catch(e=>warn("Could not delete: "+(e?.message||e)))}
+function warn(m){const b=$("banner");b.textContent=m;b.classList.add("on")}
+function toast(msg,undo){$("tMsg").textContent=msg;undoFn=undo||null;$("tUndo").style.display=undo?"":"none";$("toast").classList.add("on");clearTimeout(tt);tt=setTimeout(()=>$("toast").classList.remove("on"),6000)}
+async function copy(txt,what){try{await navigator.clipboard.writeText(txt);toast(what+" copied. Paste it into a text or email.")}catch(e){toast("Couldn't copy here. Try on another device.")}}
+
+function custStats(cid){let n=0,spent=0,last="",up=false;const td=today();
+  for(const j of S.jobs.values()){if(j.customerId!==cid||j.status==="cancelled")continue;
+    if(j.status==="paid"||j.status==="done"){n++;spent+=j.status==="paid"?jobTotal(j)+(+j.tip||0):0;if(j.date>last)last=j.date}
+    if(["quote","booked","progress"].includes(j.status)&&j.date>=td)up=true}
+  return{n,spent,last,up}}
+
+function jobRow(j,showDate){const c=custOf(j),v=vehOf(j),m=jobMins(j),nx=NEXT[j.status];
+  const late=j.status==="booked"&&j.date<today();
+  return `<div class="job ${esc(j.status)}" data-j="${esc(j.id)}" tabindex="0"><div class="tm">${showDate?esc(fD(j.date,{month:"short",day:"numeric"})):esc(fT(j.time))}${showDate?"":m&&j.time?`<small>to ${esc(endT(j.time,m))}</small>`:m?`<small>${esc((m/60).toFixed(m%60?1:0))} h</small>`:""}</div>
+  <div><div class="nm">${esc(c?.name||"Unknown customer")}<span class="pill ${esc(j.status)}">${esc(ST[j.status]||j.status)}</span>${late?` <span class="late">Past date</span>`:""}</div>
+  ${v?`<div class="ln">${esc(vehName(v))}${v.color?" · "+esc(v.color):""} · ${esc(SIZES[v.size]||"Car")}</div>`:""}
+  <div class="ln">${esc((j.items||[]).map(i=>i.name).join(", ")||"No services picked")}${discPct(j)?" · "+esc(discPct(j))+"% off":""}</div>${j.desc?`<div class="ln">${esc(j.desc)}</div>`:""}
+  ${j.past?"":j.address?`<div class="ln">${esc(j.address)}</div>`:`<div class="ln">Coming to me</div>`}</div>
+  <div class="amt"><b>${money(jobTotal(j))}</b>${nx?`<button type="button" class="sm ${nx[0]==="paid"?"go":""}" data-next="${nx[0]}">${nx[1]}</button>`:""}${!showDate&&["quote","booked"].includes(j.status)?(()=>{const ph=String(c?.phone||"").replace(/[^\d+]/g,"");return `<span class="cf">${j.confSent?`<span class="pill paid">Confirmation sent</span>`:""}${ph?`<a class="btnl${j.confSent?"":" go"}" href="sms:${esc(ph)}?&body=${esc(encodeURIComponent(confText(j)))}" target="_blank" rel="noopener" data-conf="${esc(j.id)}">${j.confSent?"Text again":"Text confirmation"}</a>`:""}<button type="button" class="sm" data-confcopy="${esc(j.id)}">Copy confirmation</button></span>`})():""}${!showDate&&["booked","progress","done"].includes(j.status)?`<span class="cf">${j.invoiceSent?`<span class="pill paid">Invoice sent</span>`:""}<button type="button" class="sm" data-inv="${esc(j.id)}">${j.invoiceSent?"Invoice again":"Send invoice"}</button></span>`:""}</div></div>`}
+
+let arDone=false;
+function render(){if(loaded&&!arDone&&!set().autoReach1){arDone=true;setTimeout(autoReachBackfill,0)}
+  const td=today(),jobs=[...S.jobs.values()],live=jobs.filter(j=>j.status!=="cancelled");
+  $("biz").textContent=biz();
+  const wkEnd=addD(td,6),mon=td.slice(0,7);
+  const todayJ=live.filter(j=>j.date===td&&j.status!=="quote");
+  const week=live.filter(j=>j.date>=td&&j.date<=wkEnd&&j.status!=="quote").reduce((t,j)=>t+jobTotal(j),0);
+  const paidM=live.filter(j=>j.status==="paid"&&(j.paidOn||j.date).slice(0,7)===mon).reduce((t,j)=>t+jobTotal(j)+(+j.tip||0),0);
+  const unpaid=live.filter(j=>j.status==="done");const owed=unpaid.reduce((t,j)=>t+jobTotal(j)-(+j.dep||0),0);
+  const quotes=live.filter(j=>j.status==="quote").sort((a,b)=>a.date.localeCompare(b.date));
+  const rb=[...S.customers.values()].map(c=>({c,s:custStats(c.id)})).filter(x=>!x.c.reach&&x.s.last&&!x.s.up&&addD(x.s.last,rbDays())<=td).sort((a,b)=>a.s.last.localeCompare(b.s.last));
+  const paidAll=live.filter(j=>j.status==="paid"),totRev=paidAll.reduce((t,j)=>t+jobTotal(j)+(+j.tip||0),0),oldRev=paidAll.filter(j=>j.past).reduce((t,j)=>t+jobTotal(j)+(+j.tip||0),0);
+  $("kpis").innerHTML=`<div class="kpi hi"><b>${money(totRev)}</b><span>Total revenue${oldRev?", incl. "+money(oldRev)+" from old customers":", all time"}</span></div><div class="kpi"><b>${todayJ.length} job${todayJ.length===1?"":"s"}</b><span>Today, ${money(todayJ.reduce((t,j)=>t+jobTotal(j),0))}</span></div><div class="kpi"><b>${money(week)}</b><span>Booked next 7 days</span></div><div class="kpi"><b>${money(paidM)}</b><span>Paid this month</span></div><div class="kpi${owed>0?" warn":""}"><b>${money(owed)}</b><span>Unpaid, ${unpaid.length} job${unpaid.length===1?"":"s"}</span></div>`;
+  $("sum").textContent=`${S.customers.size} customer${S.customers.size===1?"":"s"} · ${rb.length} due to rebook · ${quotes.length} open quote${quotes.length===1?"":"s"}`;
+  const rc=[...S.customers.values()].filter(c=>c.reach).sort((a,b)=>a.reach.localeCompare(b.reach));const rcDue=rc.filter(c=>c.reach<=td);
+  const rcLater=rc.length-rcDue.length;
+  $("reachL").innerHTML=(rcDue.length?rcDue.map(c=>{const late=c.reach<td,now=c.reach===td;return `<div class="item"><div><b>${esc(c.name)}</b><div class="ln"><span class="${late||now?"late":""}">${now?"Today":late?"Overdue, "+esc(fD(c.reach,{month:"short",day:"numeric"})):esc(fD(c.reach))}</span>${c.reachWhy?" · "+esc(c.reachWhy):""}${c.phone?" · "+esc(c.phone):""}</div></div><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:end">${textNow(c)}<button type="button" class="sm" data-rbcopy="${esc(c.id)}">Copy text</button><button type="button" class="sm" data-reached="${esc(c.id)}">Done</button></span></div>`}).join(""):`<div class="empty">Nothing to do today.</div>`)+(rcLater?`<p class="note">${rcLater} more coming up. ${rcLater===1?"It":"They"}'ll show here on the day ${rcLater===1?"it's":"they're"} due.</p>`:"");
+  notifyDue(rcDue);
+  $("reachToday").hidden=!rcDue.length;$("reachToday").innerHTML=rcDue.length?`${rcDue.length} customer${rcDue.length===1?"":"s"} to reach out to today. <a href="#todo">See To do</a>`:"";
+  const tn=unpaid.length+quotes.length+rb.length+rcDue.length;$("todoN").hidden=!tn;$("todoN").textContent=tn;
+  // week strip
+  $("week").innerHTML=Array.from({length:7},(_,i)=>{const d=addD(td,i),js=live.filter(j=>j.date===d&&j.status!=="quote");
+    return `<button type="button" class="day${i===0?" today":""}${js.length?" has":""}" data-day="${d}"><span class="d">${i===0?"Today":esc(fD(d,{weekday:"short"}))}</span><span class="n">${pd(d).getDate()}</span><span class="m">${js.length?js.length+" · "+money(js.reduce((t,j)=>t+jobTotal(j),0)):"Open"}</span></button>`}).join("");
+  // schedule
+  const up=jobs.filter(j=>j.date>=td&&j.status!=="paid"||(j.date<td&&["booked","progress"].includes(j.status))).sort((a,b)=>(a.date+(a.time||"99")).localeCompare(b.date+(b.time||"99")));
+  const days=[...new Set(up.map(j=>j.date))];
+  $("sched").innerHTML=days.length?days.map(d=>{const js=up.filter(j=>j.date===d);
+    return `<h3 class="dh3" id="d-${d}">${d===td?"Today, ":d===addD(td,1)?"Tomorrow, ":""}${esc(fD(d,{weekday:"long",month:"short",day:"numeric"}))}<span>${money(js.filter(j=>j.status!=="cancelled").reduce((t,j)=>t+jobTotal(j),0))}</span></h3>${js.map(j=>jobRow(j)).join("")}`}).join(""):`<div class="empty">No upcoming jobs. Tap <b>Book a job</b> to add one. Add your customers first, or add them as you go.</div>`;
+  const past=jobs.filter(j=>!up.includes(j)).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,40);
+  $("past").innerHTML=past.map(j=>jobRow(j,true)).join("")||`<p class="note">No past jobs yet.</p>`;
+  // customers
+  const q=$("q").value.trim().toLowerCase();
+  const cs=[...S.customers.values()].filter(c=>!q||[c.name,c.phone,c.email,...(c.vehicles||[]).flatMap(v=>[vehName(v),v.color,v.plate])].join(" ").toLowerCase().includes(q)).map(c=>({c,s:custStats(c.id)})).sort((a,b)=>b.s.last.localeCompare(a.s.last)||String(a.c.name).localeCompare(b.c.name));
+  $("ctab").innerHTML=cs.length?cs.map(({c,s})=>`<tr data-c="${esc(c.id)}"><td data-l="Name"><b>${esc(c.name)}</b></td><td data-l="Phone" style="white-space:nowrap">${esc(c.phone)}</td><td data-l="Vehicles">${esc((c.vehicles||[]).map(vehName).join(", "))}</td><td class="num" data-l="Jobs">${s.n}</td><td class="num" data-l="Spent">${money(s.spent)}</td><td data-l="Last visit">${s.last?esc(fD(s.last,{month:"short",day:"numeric",year:"numeric"})):"None yet"}</td></tr>`).join(""):`<tr><td colspan="6"><div class="empty">${S.customers.size?"No customers match.":"No customers yet. Tap New customer to add your first."}</div></td></tr>`;
+  // to do
+  $("unpaid").innerHTML=unpaid.sort((a,b)=>a.date.localeCompare(b.date)).map(j=>`<div class="item"><div><b>${esc(custOf(j)?.name||"Unknown")}</b><div class="ln">${esc(fD(j.date))} · ${money(jobTotal(j)-(+j.dep||0))} owed</div></div><span style="display:flex;gap:6px"><button type="button" class="sm" data-open="${esc(j.id)}">Open</button><button type="button" class="sm go" data-paid="${esc(j.id)}">Paid</button></span></div>`).join("")||`<div class="empty">Everyone has paid.</div>`;
+  $("quotes").innerHTML=quotes.map(j=>`<div class="item"><div><b>${esc(custOf(j)?.name||"Unknown")}</b><div class="ln">${money(jobTotal(j))} · for ${esc(fD(j.date))}</div></div><span style="display:flex;gap:6px"><button type="button" class="sm" data-open="${esc(j.id)}">Open</button><button type="button" class="sm go" data-book="${esc(j.id)}">Book</button></span></div>`).join("")||`<div class="empty">No quotes waiting.</div>`;
+  $("rebook").innerHTML=rb.map(({c,s})=>`<div class="item"><div><b>${esc(c.name)}</b><div class="ln">Last visit ${esc(fD(s.last,{month:"short",day:"numeric"}))}${c.phone?" · "+esc(c.phone):""}</div></div><span style="display:flex;gap:6px">${textNow(c)}<button type="button" class="sm" data-rbcopy="${esc(c.id)}">Copy text</button><button type="button" class="sm" data-rbbook="${esc(c.id)}">Book</button></span></div>`).join("")||`<div class="empty">Nobody is due yet.</div>`;
+  $("rbNote").textContent=`Customers show here ${rbDays()} days after their last job if nothing is booked.`;
+  // services (don't rebuild while typing)
+  if(!$("stab").contains(document.activeElement)){const ss=svcList();
+    $("stab").innerHTML=ss.length?ss.map(s=>`<tr data-s="${esc(s.id)}"><td><input data-f="name" value="${esc(s.name)}" aria-label="Service name"></td>${["p_car","p_suv","p_truck","mins"].map(f=>`<td class="n num"><input data-f="${f}" type="number" min="0" step="${f==="mins"?15:5}" inputmode="decimal" value="${esc(s[f]??"")}" aria-label="${({p_car:"Car price",p_suv:"SUV price",p_truck:"Truck or van price",mins:"Minutes"})[f]}"></td>`).join("")}<td><button type="button" class="sm del" data-sdel="${esc(s.id)}" aria-label="Delete service">Delete</button></td></tr>`).join(""):`<tr><td colspan="6"><div class="empty">No services yet. Add your first one.</div></td></tr>`}
+  const olds=[...S.customers.values()].filter(c=>c.old).sort((a,b)=>(b.created||0)-(a.created||0));
+  $("oList").innerHTML=olds.length?`<p class="note" style="margin:0 0 4px">${olds.length} old customer${olds.length===1?"":"s"} added</p>`+olds.map(c=>{const st=custStats(c.id),due=st.last&&!st.up&&addD(st.last,rbDays())<=td;return `<div class="item" data-oc="${esc(c.id)}" style="cursor:pointer"><div><b>${esc(c.name)}</b><div class="ln">${esc((c.vehicles||[]).map(vehName).join(", ")||"No vehicle")}${st.last?" · last visit "+esc(fD(st.last,{month:"short",day:"numeric",year:"numeric"})):""}</div></div>${due?`<span class="pill done">Due to rebook</span>`:""}</div>`}).join(""):`<div class="empty">No old customers added yet.</div>`;
+  if(!$("oSv").contains(document.activeElement)){const chk=new Set([...$("oSv").querySelectorAll("input:checked")].map(i=>i.dataset.sid));$("oSv").innerHTML=svcList().map(x=>`<label class="chk"><input type="checkbox" data-sid="${esc(x.id)}"${chk.has(x.id)?" checked":""}><span>${esc(x.name)}</span></label>`).join("")}
+  if(document.activeElement!==$("setBiz"))$("setBiz").value=set().biz||"";
+  if(document.activeElement!==$("setRb"))$("setRb").value=rbDays();
+  if($("dC").open&&curC)fillHist();
+  renderCal();
+  renderMass();
+  renderPay();
+}
+
+// mass text: one separate text per customer, sent one at a time
+const mPick=new Set(),mSent=new Set(),mOff=new Set();
+const phoneOf=c=>String(c?.phone||"").replace(/[^\d+]/g,"");
+function textNow(c){const ph=String(c?.phone||"").replace(/[^\d+]/g,"");return ph?`<a class="btnl go" href="sms:${esc(ph)}?&body=${esc(encodeURIComponent(rebookText(c)))}" target="_blank" rel="noopener">Text now</a>`:""}
+function massPeople(){const td=today(),who=$("mWho").value;
+  return [...S.customers.values()].filter(c=>phoneOf(c)).filter(c=>{if(who==="all")return true;const s=custStats(c.id);
+    if(who==="noup")return !s.up;return s.last&&!s.up&&addD(s.last,rbDays())<=td}).sort((a,b)=>String(a.name).localeCompare(b.name))}
+const massText=c=>$("mMsg").value.replace(/\{name\}/gi,first(c.name)).replace(/\{biz\}/gi,biz());
+const smsHref=c=>`sms:${phoneOf(c)}?&body=${encodeURIComponent(massText(c))}`;
+function renderMass(){if($("mList").contains(document.activeElement))return;
+  const ps=massPeople(),picked=ps.filter(c=>!mOff.has(c.id)),sent=picked.filter(c=>mSent.has(c.id)).length,next=picked.find(c=>!mSent.has(c.id));
+  $("mHead").textContent=picked.length?`Sent ${sent} of ${picked.length}`:"Send one by one";
+  const nx=$("mNext");if(next){nx.href=smsHref(next);nx.dataset.mid=next.id;nx.textContent=`Text next: ${first(next.name)}`;nx.classList.add("go");nx.style.pointerEvents=""}else{nx.removeAttribute("href");delete nx.dataset.mid;nx.textContent=picked.length?"Everyone's been texted":"Pick people to text";nx.classList.remove("go");nx.style.pointerEvents="none"}
+  $("mList").innerHTML=ps.length?ps.map(c=>{const on=!mOff.has(c.id),done=mSent.has(c.id);return `<div class="item"><label class="chk" style="border:0;padding:0;flex:1"><input type="checkbox" data-mpick="${esc(c.id)}"${on?" checked":""}><span><b>${esc(c.name)}</b><span class="ln" style="display:block">${esc(c.phone)}</span></span></label>${done?`<span class="pill paid">Sent</span>`:""}${on?`<a class="btnl${done?"":" go"}" href="${esc(smsHref(c))}" target="_blank" rel="noopener" data-mid="${esc(c.id)}">${done?"Again":"Text"}</a>`:""}</div>`}).join(""):`<div class="empty">No customers with a phone number in this group.</div>`}
+const TPL={
+  personal:"Hi {name}, it's {biz}! I have openings this week for a detail. Just reply with a day that works for you.",
+  basic:"Hi, it's {biz}! I have openings this week for a detail. Just reply with a day that works for you.",
+  xmas:"Hey {name}! 🎄 Owen from Hudson Shine here. Thank you so much for trusting me with your car this year, it really means a lot.\n\nIf you're still stuck on a gift for someone, I've got you: holiday gift idea, solved! 🎁 A Hudson Shine gift card is perfect for a parent, partner, coworker, or that person who already has everything. Who doesn't love getting in a car that feels brand new?\n\nYou pick the amount and they pick the service. You can grab one here: https://app.squareup.com/gift/MLMRMK5MJ62HX/order\nOr just text me back and I'll set it up for you. Merry Christmas! 🎅",
+  xmasdeal:"Hey {name}! 🎄 Owen from Hudson Shine here. Thank you so much for trusting me with your car this year, it really means a lot.\n\nIf you're still stuck on a gift for someone, I've got you: holiday gift idea, solved! 🎁 A Hudson Shine gift card is perfect for a parent, partner, coworker, or that person who already has everything. Who doesn't love getting in a car that feels brand new?\n\nAs a thank you to my customers, I'm giving 10% off gift cards, but only for the first 20 people. Once those spots are gone, they're gone! 🔥\nJust text me back \"GIFT\" and I'll send you the link to buy your gift card. Merry Christmas! 🎅"};
+document.querySelectorAll("[data-tpl]").forEach(b=>b.addEventListener("click",()=>{$("mMsg").value=TPL[b.dataset.tpl];mSent.clear();renderMass()}));
+$("mMsg").addEventListener("input",renderMass);
+$("mWho").addEventListener("change",renderMass);
+$("mAll").addEventListener("click",()=>{mOff.clear();renderMass()});
+$("mNone").addEventListener("click",()=>{massPeople().forEach(c=>mOff.add(c.id));renderMass()});
+$("mReset").addEventListener("click",()=>{mSent.clear();renderMass()});
+$("v-mass").addEventListener("change",e=>{const id=e.target.dataset.mpick;if(!id)return;e.target.checked?mOff.delete(id):mOff.add(id);e.target.blur();renderMass()});
+$("v-mass").addEventListener("click",e=>{const a=e.target.closest("a[data-mid]");if(!a)return;const id=a.dataset.mid;setTimeout(()=>{mSent.add(id);if(document.activeElement)document.activeElement.blur();renderMass()},300)});
+
+// calendar tab: month view, tap a day to collapse to its week with the day's list below
+let calMon=today().slice(0,8)+"01",calSel=null;
+function calEvents(d){const js=[...S.jobs.values()].filter(j=>j.date===d&&j.status!=="cancelled").sort((a,b)=>(a.time||"99").localeCompare(b.time||"99"));
+  const rs=[...S.customers.values()].filter(c=>c.reach===d);return{js,rs}}
+function renderCal(){const td=today(),sec=$("v-calendar"),col=!!calSel;sec.classList.toggle("collapsed",col);
+  const m=pd(calMon);$("calMon").textContent=m.toLocaleDateString(undefined,{month:"long",year:"numeric"});$("calTtl").setAttribute("aria-label",col?"Show whole month":m.toLocaleDateString(undefined,{month:"long",year:"numeric"}));
+  let start,count;if(col){const s=pd(calSel);s.setDate(s.getDate()-s.getDay());start=ymd(s);count=7}
+  else{const s=pd(calMon);s.setDate(1-s.getDay());start=ymd(s);const last=new Date(m.getFullYear(),m.getMonth()+1,0);count=Math.ceil((m.getDay()+last.getDate())/7)*7}
+  $("cal").innerHTML=Array.from({length:count},(_,i)=>{const d=addD(start,i),{js,rs}=calEvents(d),out=d.slice(0,7)!==calMon.slice(0,7)&&!col;
+    const evs=js.map(j=>`<span class="cev ${esc(j.status)}">${j.time?esc(fT(j.time).replace(":00","").replace(" ","").toLowerCase())+" ":""}${esc(first(custOf(j)?.name||"Job"))} ${esc(money(jobTotal(j)))}</span>`).join("")+rs.map(c=>`<span class="cev r">Call ${esc(first(c.name))}</span>`).join("");
+    const n=js.length+rs.length;
+    return `<button type="button" class="cday${out?" out":""}${d===td?" td":""}${d===calSel?" sel":""}" data-cday="${d}" aria-label="${esc(fD(d,{weekday:"long",month:"long",day:"numeric"}))}${n?", "+n+" item"+(n===1?"":"s"):""}"><span class="dn">${pd(d).getDate()}</span>${evs}<span class="cdots">${n?"<i></i>".repeat(Math.min(n,3)):""}</span></button>`}).join("");
+  if(col){const{js,rs}=calEvents(calSel);
+    $("calDay").innerHTML=`<h3 class="dh3">${esc(fD(calSel,{weekday:"long",month:"long",day:"numeric"}))}<span>${js.length?money(js.reduce((t,j)=>t+jobTotal(j),0)):""}</span></h3>`+
+      (js.map(j=>jobRow(j)).join("")+rs.map(c=>`<div class="item"><div><b>Reach out to ${esc(c.name)}</b><div class="ln">${esc(c.reachWhy||"Follow up")}${c.phone?" · "+esc(c.phone):""}</div></div><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:end">${textNow(c)}<button type="button" class="sm" data-rbcopy="${esc(c.id)}">Copy text</button></span></div>`).join("")||`<div class="empty">Nothing on this day.</div>`)+
+      `<div class="acts"><button type="button" class="go" data-calbook="${calSel}">Book a job on this day</button></div>`}}
+function confText(o){const c=custOf(o),v=vehOf(o),t=jobTotal(o),dep=+o.dep||0,m=jobMins(o),addr=o.address||"";
+  const L=[`Hi ${first(c?.name)}! This is ${biz()} confirming your detail appointment.`,"",`Date: ${fD(o.date,{weekday:"long",month:"long",day:"numeric"})}`];
+  if(o.time)L.push(`Time: ${fT(o.time)}`);
+  if(v)L.push(`Vehicle: ${vehName(v)}${v.color?", "+v.color:""}`);
+  L.push(`Service: ${(o.items||[]).map(i=>i.name).join(", ")||"Detail"}`);if(o.desc)L.push(`Details: ${o.desc}`);if(discPct(o))L.push(`Discount: ${discPct(o)}% off`);
+  L.push(addr?`Location: ${addr}`:"Location: You'll bring the car to me (I'll send you my address)");
+  L.push(`Total: ${money(t)}`);
+  if(addr)L.push("","I'm fully mobile and bring everything with me, so I'll come right to you.","","Before I get there:","- Please leave the keys in the car, or hand them to me when I arrive.","- Please take out any personal belongings so I can clean every spot.","","Please reply YES to confirm, or let me know if you need to change anything. Thank you!");
+  else L.push("","Before you come:","- Please take out any personal belongings so I can clean every spot.","- Bring your keys and hand them to me when you drop off the car.","","Please reply YES to confirm, or let me know if you need to change anything. Thank you!");
+  return L.join("\n")}
+$("v-calendar").addEventListener("click",e=>{const t=e.target;
+  const c=t.closest("[data-cday]");if(c){const d=c.dataset.cday;calSel=calSel===d?null:d;calMon=d.slice(0,8)+"01";renderCal();return}
+  if(t.closest("#calTtl")){if(calSel){calSel=null;renderCal()}return}
+  if(t.dataset.calbook){openJ(null,{date:t.dataset.calbook});return}
+  const step=t.closest("#calPrev")?-1:t.closest("#calNext")?1:0;
+  if(step){if(calSel){calSel=addD(calSel,7*step);calMon=calSel.slice(0,8)+"01"}else{const m=pd(calMon);m.setMonth(m.getMonth()+step);calMon=ymd(m)}renderCal();return}
+  if(t.closest("#calToday")){calSel=calSel?today():null;calMon=today().slice(0,8)+"01";renderCal()}});
+
+// Stripe payments: payment links, QR codes, invoices
+const ACCT="acct_1UhbRHIF4GYBUG9G";
+const TAX=()=>set().taxOn?(+set().taxRate||8.125):0;
+const cents=n=>Math.round((+n||0)*100);
+const withTax=t=>{const tax=Math.round(t*TAX())/100;return{tax,tot:Math.round((t+tax)*100)/100}};
+let mcpP=null;const payOpen={},payErr={};let payPick="",invJob=null;
+function mcpNs(){if(!mcpP)mcpP=(async()=>{try{return window.claude?await window.claude.use("mcp"):null}catch(e){return null}})();return mcpP}
+async function sCall(tool,op,params){const m=await mcpNs();if(!m)throw new Error("Stripe isn't available here. Open the CRM in the Claude app or claude.ai while signed in.");
+  let r;try{r=await m.callTool("Stripe",tool,{stripe_api_operation_id:op,parameters:params,stripe_context:ACCT,livemode:true})}catch(e){throw new Error("Stripe said: "+String(e?.message||e?.code||e).slice(0,200))}
+  let p=r&&"payload" in r?r.payload:r;if(typeof p==="string"){try{p=JSON.parse(p)}catch(e){}}
+  if(p&&Array.isArray(p.content)){const t=(p.content.find(c=>c.type==="text")||{}).text;try{p=JSON.parse(t)}catch(e){p=t}}
+  if(typeof p==="string")throw new Error(p.slice(0,200));if(p&&p.error)throw new Error(String(p.error.message||p.error).slice(0,200));return p}
+const TIP_PRICE="price_1UllAwIF4GYBUG9GNNwJGxgJ",TIP_PROD={10:"prod_VnM2Ce76Mz7zW2",15:"prod_VnM2kQnqQcaN1A",20:"prod_VnM2JNq7aZrpps"},tipPriceC={};
+async function tipOpts(total){const out=[];for(const pc of [10,15,20]){const amt=cents(total*pc/100);if(amt<50)continue;const k=pc+":"+amt;
+    if(!tipPriceC[k]){const pr=await sCall("stripe_api_write","PostPrices",{product:TIP_PROD[pc],currency:"usd",unit_amount:amt,tax_behavior:"exclusive"});if(!pr||!pr.id)throw new Error("Stripe couldn't make the tip choices. Try again.");tipPriceC[k]=String(pr.id)}
+    out.push({price:tipPriceC[k],quantity:1})}
+  out.push({price:TIP_PRICE,quantity:1,adjustable_quantity:{enabled:true,minimum:1,maximum:40}});return out}
+const linkOk=(pl,j,kind)=>pl&&pl.url&&pl.amt===jobTotal(j)&&(pl.tax??true)===(TAX()>0)&&(kind==="inv"||pl.v===5);
+async function payLink(j,kind){kind=kind||"qr";const F=kind==="inv"?"invLink":"payLink",total=jobTotal(j),tx=TAX()>0,tip=0;if(linkOk(j[F],j,kind))return j[F];
+  if(total<=0)throw new Error("This job's total is $0. Pick services or set a price first.");
+  if(j[F]&&j[F].id)sCall("stripe_api_write","PostPaymentLinksPaymentLink",{id:j[F].id,active:false}).catch(()=>{});
+  const items=(j.items||[]).filter(i=>+i.price>0),adj=+j.adj||0;let li;
+  if(items.length&&adj>=0&&!discPct(j)){li=items.map(i=>({quantity:1,price_data:{currency:"usd",unit_amount:cents(i.price),product_data:{name:String(i.name).slice(0,200)}}}));if(adj>0)li.push({quantity:1,price_data:{currency:"usd",unit_amount:cents(adj),product_data:{name:"Extra charge"}}})}
+  else li=[{quantity:1,price_data:{currency:"usd",unit_amount:cents(total),product_data:{name:((j.desc?j.desc:items.length?items.map(i=>i.name).join(", "):biz()+" detail")+(discPct(j)?` (${discPct(j)}% off)`:adj<0?" (discount applied)":"")).slice(0,200)}}}];
+  if(tip>0)li.push({quantity:1,price_data:{currency:"usd",unit_amount:cents(tip),product_data:{name:"Tip",tax_code:"txcd_00000000"}}});
+  const extra={optional_items:await tipOpts(total)};
+  const p=await sCall("stripe_api_write","PostPaymentLinks",{...extra,line_items:li,automatic_tax:{enabled:tx},restrictions:{completed_sessions:{limit:1}},invoice_creation:{enabled:true},metadata:{crm_job:j.id,customer:String(custOf(j)?.name||"").slice(0,200)},after_completion:{type:"hosted_confirmation",hosted_confirmation:{custom_message:"Thank you for choosing "+biz()+"!"}}});
+  if(!p||!/^https:\/\//.test(p.url||""))throw new Error("Stripe didn't send back a payment link. Try again.");
+  const pl={id:String(p.id),url:String(p.url),amt:total,tax:tx,tip,v:5,at:Date.now()};save("jobs",{...(S.jobs.get(j.id)||j),[F]:pl});return pl}
+async function checkPaid(id,quiet){const j=S.jobs.get(id);if(!j||j.status==="paid")return false;const links=[j.payLink,j.invLink].filter(l=>l&&l.id);if(!links.length)return false;
+  let s=null;for(const l of links){const p=await sCall("stripe_api_read","GetCheckoutSessions",{payment_link:l.id,status:"complete",limit:3});s=(p&&p.data||[])[0];if(s)break}
+  if(s){const cur=S.jobs.get(id)||j,taxP=(+(s.total_details&&s.total_details.amount_tax)||0)/100,paidT=(+s.amount_total||0)/100,tipP=Math.max(0,Math.round((paidT-taxP-jobTotal(cur))*100)/100);save("jobs",{...cur,status:"paid",paidOn:today(),pay:"Stripe",tip:tipP,taxPaid:taxP,stripeTotal:paidT});
+    toast(`${custOf(j)?.name||"Job"} paid ${money(paidT)} through Stripe${tipP?", including a "+money(tipP)+" tip":""}`);if($("dI").open&&invJob===id)$("iStat").textContent="Paid! The job is marked as paid.";return true}
+  if(!quiet)toast("Not paid yet. Check again in a minute.");return false}
+function payJobs(){const td=today();return [...S.jobs.values()].filter(j=>!["cancelled","paid","quote"].includes(j.status)&&(j.status==="done"||j.date<=td||j.payLink||j.invLink||j.id===payPick)).sort((a,b)=>(a.date+(a.time||"")).localeCompare(b.date+(b.time||"")))}
+function drawQR(id,url){const el=document.getElementById("qr-"+id);if(!el)return;el.textContent="";
+  if(typeof QRCode!=="function"){el.textContent="QR code couldn't load. Use Open pay page instead.";return}
+  try{new QRCode(el,{text:url,width:240,height:240,correctLevel:QRCode.CorrectLevel.M})}catch(e){el.textContent="QR code couldn't load."}}
+function renderPay(){const box=$("payList");if(!box)return;if($("payOther")===document.activeElement||(document.activeElement&&document.activeElement.matches("[data-tipin],[data-qin]")))return;
+  const js=payJobs(),qrs=[];
+  box.innerHTML=js.length?js.map(j=>{const c=custOf(j),v=vehOf(j),t=jobTotal(j),{tax}=withTax(t),tip=+j.tip||0,tot=Math.round((t+tax+tip)*100)/100,op=payOpen[j.id],id=esc(j.id);
+    const tipRow=`<div class="prow" style="align-items:center"><b style="font-size:14px">Tip:</b>${[0,10,15,20].map(pc=>{const amt=Math.round(t*pc)/100,on=pc?Math.abs(tip-amt)<0.005:!tip;return `<button type="button" class="sm${on?" go":""}" data-tip="${id}" data-amt="${amt}">${pc?pc+"% ("+money(amt)+")":"No tip"}</button>`}).join("")}<input type="number" min="0" step="1" inputmode="decimal" placeholder="Other $" aria-label="Other tip amount" data-tipin="${id}" style="width:7em;min-height:36px;padding:6px 8px"></div>`;
+    let more="";
+    if(op==="tap")more=`<div class="steps"><b>Charge ${money(tot)} in the Stripe app</b><ol><li>Open the <b>Stripe</b> app on your phone</li><li>Tap <b>+</b>, then <b>Charge a card or send an invoice</b></li><li>Type in <b>${money(tot)}</b></li><li>Choose <b>Tap to Pay</b> and have them tap their card or phone on the back of your iPhone</li></ol><div class="prow"><button type="button" class="sm" data-copyamt="${id}">Copy amount</button><button type="button" class="sm go" data-tapdone="${id}">Mark paid (Tap to Pay)</button></div></div>`;
+    if(op==="qr"){const ok=linkOk(j.payLink,j,"qr");if(ok)qrs.push([j.id,j.payLink.url]);
+      more=`<div class="steps">${ok?`<p style="text-align:center;margin:0 0 6px"><b style="font-size:20px">Total: ${money(t+tax)}</b></p><div class="qr" id="qr-${id}"></div><p class="note" style="text-align:center">Have them point their phone camera at this code and pay. They can pick a tip on the pay page: 10%, 15%, 20% or other.${TAX()?" Tax is added on the pay page.":""}</p><div class="prow" style="justify-content:center"><a class="btnl" href="${esc(j.payLink.url)}" target="_blank" rel="noopener">Open pay page</a><button type="button" class="sm go" data-chk="${id}">Check if paid</button></div>`:payErr[j.id]?`<p class="warnl" style="margin:0">${esc(payErr[j.id])}</p><div class="prow"><button type="button" class="sm" data-qr="${id}">Try again</button></div>`:`<p class="note" style="margin:0">Making your Stripe payment link…</p>`}</div>`}
+    return `<div class="pay"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><b>${esc(c?.name||"Unknown customer")}</b><span class="pill ${esc(j.status)}">${esc(ST[j.status]||j.status)}</span>${v?`<div class="ln">${esc(vehName(v))}</div>`:""}<div class="ln">${esc((j.items||[]).map(i=>i.name).join(", ")||"No services picked")}${discPct(j)?" · "+esc(discPct(j))+"% off":""}</div>${j.desc?`<div class="ln">${esc(j.desc)}</div>`:""}<div class="ln">${j.date===today()?"Today":esc(fD(j.date))}${j.time?" · "+esc(fT(j.time)):""}</div></div><div style="text-align:right"><div class="big">${money(tot)}</div>${tax||tip?`<div class="ln">${money(t)}${tip?" + "+money(tip)+" tip":""}${tax?" + "+money(tax)+" tax":""}</div>`:""}</div></div>
+    <div class="prow"><button type="button" class="go" data-tap="${id}">Tap to Pay</button><button type="button" data-qr="${id}">QR code</button><button type="button" data-inv="${id}">Send invoice</button><button type="button" data-cash="${id}">Paid cash</button></div>${more}</div>`}).join(""):`<div class="empty" style="max-width:760px">Nothing to collect right now. Jobs show here on their day, or once you tap Finish.</div>`;
+  qrs.forEach(([id,url])=>drawQR(id,url));
+  const others=[...S.jobs.values()].filter(j=>!["cancelled","paid"].includes(j.status)&&!js.includes(j)).sort((a,b)=>a.date.localeCompare(b.date));
+  $("payOther").innerHTML=`<option value="">Pick a job…</option>`+others.map(j=>`<option value="${esc(j.id)}">${esc(fD(j.date,{month:"short",day:"numeric"}))} · ${esc(custOf(j)?.name||"Unknown")} · ${money(jobTotal(j))}</option>`).join("")}
+async function openQR(id){payOpen[id]="qr";delete payErr[id];renderPay();const j=S.jobs.get(id);if(!j)return;
+  try{await payLink(j,"qr")}catch(e){payErr[id]=e.message}renderPay()}
+$("v-payments").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.tip){const j=S.jobs.get(d.tip);if(j){save("jobs",{...j,tip:+d.amt||0});if(payOpen[d.tip]==="qr")openQR(d.tip)}return}
+  if(d.tap){payOpen[d.tap]=payOpen[d.tap]==="tap"?"":"tap";renderPay();return}
+  if(d.qr){if(payOpen[d.qr]==="qr"&&!payErr[d.qr]){payOpen[d.qr]="";renderPay()}else openQR(d.qr);return}
+  if(d.qrtip){payOpen[d.qrtip]="qrtip";renderPay();return}
+  if(d.qtip){const j=S.jobs.get(d.qtip);if(j){save("jobs",{...j,tip:+d.amt||0});openQR(d.qtip)}return}
+  if(d.qcust){const j=S.jobs.get(d.qcust),inp=document.querySelector(`[data-qin="${CSS.escape(d.qcust)}"]`),v=Math.max(0,Math.round((+(inp&&inp.value)||0)*100)/100);if(!v){toast("Type a tip amount first");inp&&inp.focus();return}if(j){save("jobs",{...j,tip:v});inp.blur();openQR(d.qcust)}return}
+  if(d.copyamt){const j=S.jobs.get(d.copyamt);copy((withTax(jobTotal(j)).tot+(+j.tip||0)).toFixed(2),"Amount");return}
+  if(d.tapdone||d.cash){const id=d.tapdone||d.cash,j=S.jobs.get(id);if(!j)return;save("jobs",{...j,status:"paid",paidOn:today(),pay:d.cash?"Cash":"Tap to Pay"});payOpen[id]="";toast(`${custOf(j)?.name||"Job"}: Paid`,()=>save("jobs",j));return}
+  if(d.chk){checkPaid(d.chk).catch(err=>toast(err.message));return}});
+$("v-payments").addEventListener("change",e=>{const id=e.target.dataset&&e.target.dataset.tipin;if(!id)return;const j=S.jobs.get(id);if(!j)return;save("jobs",{...j,tip:Math.max(0,Math.round((+e.target.value||0)*100)/100)});e.target.blur();if(payOpen[id]==="qr")openQR(id)});
+$("payOther").addEventListener("change",e=>{payPick=e.target.value;e.target.blur();renderPay()});
+function invText(j,url){const c=custOf(j),v=vehOf(j),t=jobTotal(j),{tax,tot}=withTax(t);
+  const L=[`Hi ${first(c?.name)}! Here's your invoice from ${biz()}.`,"",`Date: ${fD(j.date,{weekday:"long",month:"long",day:"numeric"})}`];if(v)L.push(`Vehicle: ${vehName(v)}${v.color?", "+v.color:""}`);L.push("");
+  if(j.desc)L.push(`Details: ${j.desc}`);(j.items||[]).forEach(i=>L.push(`${i.name}: ${money(i.price)}`));if(+j.adj)L.push(`${j.adj<0?"Discount":"Extra"}: ${money(j.adj)}`);if(discLine(j))L.push(discLine(j));
+  if(tax)L.push(`Subtotal: ${money(t)}`,`NY sales tax: about ${money(tax)}`,`Total: about ${money(tot)}`);else L.push(`Total: ${money(t)}`);L.push("","Pay securely here (card or Apple Pay):",url,"","Want to leave a tip? You can pick 10%, 15%, 20% or another amount on the pay page, totally optional.","","Thank you for your business!");return L.join("\n")}
+async function openInv(id){const j=S.jobs.get(id);if(!j)return;invJob=id;const c=custOf(j);
+  $("iTxt").value="";$("iSms").style.display="none";$("iStat").textContent="Making your Stripe payment link…";$("dI").showModal();
+  try{const pl=await payLink(j,"inv");if(invJob!==id)return;$("iTxt").value=invText(S.jobs.get(id)||j,pl.url);const ph=String(c?.phone||"").replace(/[^\d+]/g,"");
+    $("iStat").textContent=ph?`Ready to send to ${c.name} (${c.phone}).`:`No phone number saved for ${c?.name||"this customer"}. Copy the invoice and send it another way.`;
+    if(ph){$("iSms").href=`sms:${ph}?&body=${encodeURIComponent($("iTxt").value)}`;$("iSms").style.display=""}}
+  catch(e){$("iStat").textContent=e.message}}
+$("iTxt").addEventListener("input",()=>{const c=custOf(S.jobs.get(invJob)||{}),ph=String(c?.phone||"").replace(/[^\d+]/g,"");if(ph)$("iSms").href=`sms:${ph}?&body=${encodeURIComponent($("iTxt").value)}`});
+$("iSms").addEventListener("click",()=>{const id=invJob;setTimeout(()=>{const j=S.jobs.get(id);if(j&&!j.invoiceSent)save("jobs",{...j,invoiceSent:true})},400)});
+$("iCopy").addEventListener("click",()=>{const j=S.jobs.get(invJob);if(!$("iTxt").value)return;copy($("iTxt").value,"Invoice");if(j&&!j.invoiceSent)save("jobs",{...j,invoiceSent:true})});
+$("iCheck").addEventListener("click",()=>{if(invJob)checkPaid(invJob).catch(err=>toast(err.message))});
+let polling=false;setInterval(async()=>{if(polling||!loaded)return;if(location.hash!=="#payments"&&!$("dI").open)return;polling=true;
+  try{for(const j of [...S.jobs.values()].filter(j=>(j.payLink||j.invLink)&&j.status!=="paid"&&j.status!=="cancelled").slice(0,6)){await checkPaid(j.id,true).catch(()=>{})}}finally{polling=false}},20000);
+
+// routing
+function route(){const v=(location.hash||"#schedule").slice(1);const ok=["schedule","payments","calendar","customers","old","todo","mass"].includes(v)?v:"schedule";
+  document.querySelectorAll(".view").forEach(e=>e.classList.toggle("on",e.id==="v-"+ok));document.querySelectorAll("nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===ok))}
+addEventListener("hashchange",route);route();
+
+// customer dialog
+function vehRow(v){v=v||{id:nid(),size:"car"};return `<div class="veh" data-v="${esc(v.id)}"><input data-f="year" value="${esc(v.year)}" placeholder="Year" inputmode="numeric" aria-label="Year"><input data-f="make" value="${esc(v.make)}" placeholder="Make" aria-label="Make"><input data-f="model" value="${esc(v.model)}" placeholder="Model" aria-label="Model"><input class="c" data-f="color" value="${esc(v.color)}" placeholder="Color" aria-label="Color"><select class="s" data-f="size" aria-label="Size">${Object.entries(SIZES).map(([k,l])=>`<option value="${k}"${v.size===k?" selected":""}>${l}</option>`).join("")}</select><button type="button" class="del" data-vdel aria-label="Remove vehicle">✕</button><input data-f="plate" value="${esc(v.plate)}" placeholder="Plate (optional)" aria-label="Plate" style="grid-column:1/-1"></div>`}
+function openC(id){curC=id?S.customers.get(id):null;const c=curC||{};
+  $("dCt").textContent=curC?c.name:"New customer";$("cName").value=c.name||"";$("cPh").value=c.phone||"";$("cEm").value=c.email||"";$("cSrc").value=c.source||"";$("cAd").value=c.address||"";$("cNo").value=c.notes||"";$("cRe").value=c.reach||"";$("cRw").value=c.reachWhy||"";
+  $("vehs").innerHTML=(c.vehicles?.length?c.vehicles:[null]).map(vehRow).join("");
+  ["cDel","cCopy","cHistBox"].forEach(x=>$(x).style.display=curC?"":"none");if(curC)fillHist();$("dC").showModal()}
+function readC(){const vehicles=[...$("vehs").querySelectorAll(".veh")].map(r=>{const o={id:r.dataset.v};r.querySelectorAll("[data-f]").forEach(i=>o[i.dataset.f]=i.value.trim());return o}).filter(v=>v.year||v.make||v.model);
+  return{...(curC||{id:nid(),created:Date.now()}),name:$("cName").value.trim(),phone:$("cPh").value.trim(),email:$("cEm").value.trim(),source:$("cSrc").value,address:$("cAd").value.trim(),notes:$("cNo").value,reach:$("cRe").value,reachWhy:$("cRw").value.trim(),reachAuto:!!(curC&&curC.reachAuto&&$("cRe").value===curC.reach),vehicles}}
+function fillHist(){const js=[...S.jobs.values()].filter(j=>j.customerId===curC.id).sort((a,b)=>b.date.localeCompare(a.date));const s=custStats(curC.id);
+  $("cHist").innerHTML=(js.length?`<p class="note" style="margin:0 0 6px">${s.n} completed job${s.n===1?"":"s"} · ${money(s.spent)} paid in total</p>`:"")+(js.map(j=>jobRow(j,true)).join("")||`<p class="note">No jobs yet.</p>`)}
+$("addVeh").addEventListener("click",()=>{$("vehs").insertAdjacentHTML("beforeend",vehRow());$("vehs").lastElementChild.querySelector("input").focus()});
+$("vehs").addEventListener("click",e=>{if(e.target.closest("[data-vdel]"))e.target.closest(".veh").remove()});
+$("fC").addEventListener("submit",e=>{e.preventDefault();const o=readC();if(!o.name)return $("cName").focus();const isNew=!curC;curC=o;save("customers",o);toast(isNew?"Customer added":"Customer saved");$("dC").close()});
+$("cBook").addEventListener("click",()=>{const o=readC();if(!o.name)return $("cName").focus();curC=o;save("customers",o);$("dC").close();openJ(null,{customerId:o.id})});
+$("cCopy").addEventListener("click",()=>{const c=readC();copy(rebookText(c),"Rebook text")});
+$("cDel").addEventListener("click",()=>{const c=curC;const js=[...S.jobs.values()].filter(j=>j.customerId===c.id);drop("customers",c.id);js.forEach(j=>drop("jobs",j.id));$("dC").close();toast(`Deleted ${c.name}${js.length?" and "+js.length+" job"+(js.length===1?"":"s"):""}`,()=>{save("customers",c);js.forEach(j=>save("jobs",j))})});
+$("cHist").addEventListener("click",e=>{const nx=e.target.closest("[data-next]");if(nx){advance(nx.closest("[data-j]").dataset.j,nx.dataset.next);return}const r=e.target.closest("[data-j]");if(r&&!e.target.closest("button")){$("dC").close();openJ(r.dataset.j)}});
+function rebookText(c){const v=(c.vehicles||[])[0];if(c.reach&&!custStats(c.id).last)return `Hi ${first(c.name)}, it's ${biz()}. Just checking in${v?" about your "+vehName(v):""}. Would you like to get a detail on the schedule? I have openings this week. Just reply with a day that works.`;return `Hi ${first(c.name)}, it's ${biz()}. It's been a while since your last detail${v?" on your "+vehName(v):""}. Want me to get you back on the schedule? I have openings this week. Just reply with a day that works.`}
+
+// job dialog
+function openJ(id,pre){curJ=id?S.jobs.get(id):null;const j=curJ||{status:"booked",date:today(),time:"09:00",where:"mobile",items:[],...pre};
+  $("dJt").textContent=curJ?"Edit job":"Book a job";
+  $("jNName").value=$("jNPh").value=$("jNVeh").value="";$("jNSz").value="car";
+  $("jCu").innerHTML=`<option value="">Pick a customer…</option><option value="__new">+ New customer</option>`+[...S.customers.values()].sort((a,b)=>String(a.name).localeCompare(b.name)).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
+  $("jCu").value=j.customerId||(curJ?"":"__new");fillVeh(j.vehicleId);$("jDa").value=j.date||today();$("jTi").value=j.time||"";$("jWh").value="mobile";$("jSt").value=j.status||"booked";
+  $("jAd").value=curJ?(j.address||""):(j.address||custOf(j)?.address||"");$("jCus").value=j.customPrice!=null&&j.customPrice!==""?j.customPrice:"";$("jAdj").value=j.customPrice!=null&&j.customPrice!==""?"":(j.adj||"");$("jTip").value=j.tip||"";$("jDep").value=j.dep||"";$("jPay").value=j.pay||"";$("jNo").value=j.notes||"";$("jDesc").value=j.desc||"";$("jDisc").value=j.discPct||"";
+  const picked=new Map((j.items||[]).map(i=>[i.sid,i]));
+  const ss=svcList();const extra=(j.items||[]).filter(i=>!S.services.has(i.sid));
+  $("jSv").innerHTML=ss.map(s=>`<label class="chk"><input type="checkbox" data-sid="${esc(s.id)}"${picked.has(s.id)?" checked":""}><span>${esc(s.name)}</span><b data-pr="${esc(s.id)}"></b></label>`).join("")+extra.map(i=>`<label class="chk"><input type="checkbox" data-old="${esc(i.sid)}" checked><span>${esc(i.name)} (removed service)</span><b>${money(i.price)}</b></label>`).join("")||`<p class="note">No services set up yet.</p>`;
+  curJ&&(curJ._old=extra);$("jDel").style.display=curJ?"":"none";upJ();$("dJ").showModal()}
+function fillVeh(sel){const c=S.customers.get($("jCu").value);const vs=c?.vehicles||[];
+  $("jVe").innerHTML=vs.length?vs.map(v=>`<option value="${esc(v.id)}">${esc(vehName(v))}${v.color?" · "+esc(v.color):""} (${esc(SIZES[v.size]||"Car")})</option>`).join(""):`<option value="">No vehicle saved (priced as car)</option>`;
+  if(sel&&vs.some(v=>v.id===sel))$("jVe").value=sel}
+function sizeNow(){if($("jCu").value==="__new")return $("jNSz").value;const c=S.customers.get($("jCu").value);return(c?.vehicles||[]).find(v=>v.id===$("jVe").value)?.size||"car"}
+function readJ(){const size=sizeNow(),items=[];
+  $("jSv").querySelectorAll("input[data-sid]:checked").forEach(i=>{const s=S.services.get(i.dataset.sid);const old=curJ?.items?.find(x=>x.sid===s.id);items.push({sid:s.id,name:s.name,price:old&&curJ.vehicleId===$("jVe").value&&old.size===size?old.price:price(s,size),mins:+s.mins||0,size})});
+  $("jSv").querySelectorAll("input[data-old]:checked").forEach(i=>{const o=(curJ?._old||[]).find(x=>x.sid===i.dataset.old);if(o)items.push(o)});
+  const st=$("jSt").value,o={...(curJ||{id:nid(),created:Date.now()}),customerId:$("jCu").value,vehicleId:$("jVe").value,date:$("jDa").value,time:$("jTi").value,where:$("jWh").value,address:$("jWh").value==="mobile"?$("jAd").value.trim():"",status:st,items,adj:$("jCus").value!==""?Math.round(((+$("jCus").value||0)-items.reduce((t,i)=>t+(+i.price||0),0))*100)/100:(+$("jAdj").value||0),customPrice:$("jCus").value!==""?(+$("jCus").value||0):null,tip:+$("jTip").value||0,dep:+$("jDep").value||0,pay:$("jPay").value,notes:$("jNo").value,desc:$("jDesc").value.trim(),discPct:Math.min(100,Math.max(0,+$("jDisc").value||0))};
+  delete o._old;if(st==="paid"&&!o.paidOn)o.paidOn=today();if(st!=="paid")o.paidOn="";return o}
+function upJ(){const size=sizeNow();$("jSv").querySelectorAll("[data-pr]").forEach(b=>{const old=curJ?.items?.find(x=>x.sid===b.dataset.pr);b.textContent=money(old&&curJ.vehicleId===$("jVe").value&&old.size===size?old.price:price(S.services.get(b.dataset.pr),size))});
+  $("jAdW").style.display=$("jWh").value==="mobile"?"":"none";
+  const isNew=$("jCu").value==="__new";$("jNewW").hidden=!isNew;$("jVeW").style.display=isNew?"none":"";
+  const o=readJ(),t=jobTotal(o),m=jobMins(o);$("jTot").textContent=money(t);$("jAdj").disabled=$("jCus").value!=="";$("jAdj").title=$("jAdj").disabled?"Not used while a custom price is set":"";
+  $("jSumL").textContent=`Total${m?" · about "+(m/60).toFixed(m%60?1:0)+" h"+(o.time?", done by "+endT(o.time,m):""):""}${o.dep?" · "+money(t-o.dep)+" left after deposit":""}`;
+  const clash=o.time&&m?[...S.jobs.values()].find(x=>x.id!==o.id&&x.date===o.date&&x.time&&!["cancelled","quote"].includes(x.status)&&(()=>{const a=toM(o.time),b=toM(x.time);return a<b+(jobMins(x)||60)&&b<a+m})()):null;
+  $("jWarn").hidden=!clash;if(clash)$("jWarn").textContent=`Overlaps with ${custOf(clash)?.name||"another job"} at ${fT(clash.time)}.`}
+const toM=t=>{const[h,m]=t.split(":").map(Number);return h*60+m};
+$("fJ").addEventListener("input",upJ);
+$("jCu").addEventListener("change",()=>{fillVeh();const c=S.customers.get($("jCu").value);if(c?.address&&!$("jAd").value)$("jAd").value=c.address;upJ()});
+function makeNewCust(){const name=$("jNName").value.trim();if(!name)return null;
+  const raw=$("jNVeh").value.trim(),m=raw.match(/^(\d{4})\s+(.*)$/),rest=(m?m[2]:raw).split(/\s+/).filter(Boolean);
+  const v=raw?{id:nid(),year:m?m[1]:"",make:rest[0]||"",model:rest.slice(1).join(" "),color:"",size:$("jNSz").value,plate:""}:null;
+  const c={id:nid(),created:Date.now(),name,phone:$("jNPh").value.trim(),email:"",source:"",address:$("jWh").value==="mobile"?$("jAd").value.trim():"",notes:"",reach:"",reachWhy:"",vehicles:v?[v]:[]};
+  save("customers",c);return c}
+$("fJ").addEventListener("submit",e=>{e.preventDefault();const o=readJ();if(!o.customerId)return $("jCu").focus();if(!o.date)return $("jDa").focus();
+  let added=null;if(o.customerId==="__new"){added=makeNewCust();if(!added)return $("jNName").focus();o.customerId=added.id;o.vehicleId=added.vehicles[0]?.id||""}
+  save("jobs",o);autoReach(o.customerId);$("dJ").close();toast(added?`Job booked and ${added.name} added to customers`:curJ?"Job saved":"Job booked")});
+// Auto reminder: text each customer to rebook 2 months (rebook setting) after their latest job
+function autoReach(cid){const c=S.customers.get(cid);if(!c)return;
+  const js=[...S.jobs.values()].filter(j=>j.customerId===cid&&j.date&&!["quote","cancelled"].includes(j.status));if(!js.length)return;
+  const last=js.map(j=>j.date).sort().pop(),due=addD(last,rbDays());if(c.reach===due)return;
+  if(c.reach&&!c.reachAuto&&c.reach>last)return; // keep a date picked by hand if it's after the job
+  save("customers",{...c,reach:due,reachAuto:true,reachWhy:`Text to rebook (${rbDays()} days after their ${fD(last,{month:"short",day:"numeric"})} detail)`})}
+function autoReachBackfill(){if(set().autoReach1)return;const td=today();
+  for(const c of S.customers.values()){if(c.reach)continue;const js=[...S.jobs.values()].filter(j=>j.customerId===c.id&&j.date&&!["quote","cancelled"].includes(j.status));if(!js.length)continue;
+    const last=js.map(j=>j.date).sort().pop();if(addD(last,rbDays())>=td)autoReach(c.id)}
+  save("settings",{...set(),id:"main",autoReach1:true})}
+$("jDel").addEventListener("click",()=>{const j=S.jobs.get(curJ.id);drop("jobs",j.id);$("dJ").close();toast("Job deleted",()=>save("jobs",j))});
+$("jConf").addEventListener("click",()=>{const o=readJ(),c=S.customers.get(o.customerId);if(!c)return $("jCu").focus();copy(confText(o),"Confirmation text")});
+$("jRec").addEventListener("click",()=>{const o=readJ(),c=S.customers.get(o.customerId),v=(c?.vehicles||[]).find(x=>x.id===o.vehicleId),t=jobTotal(o);if(!c)return $("jCu").focus();
+  const L=[`${biz()} receipt`,fD(o.date,{year:"numeric",month:"long",day:"numeric"}),`Customer: ${c.name}`];if(v)L.push(`Vehicle: ${vehName(v)}${v.color?", "+v.color:""}`);L.push("");
+  if(o.desc)L.push(`Details: ${o.desc}`);o.items.forEach(i=>L.push(`${i.name}: ${money(i.price)}`));if(o.adj)L.push(`${o.adj<0?"Discount":"Extra"}: ${money(o.adj)}`);if(discLine(o))L.push(discLine(o));L.push(`Total: ${money(t)}`);if(o.dep)L.push(`Deposit: -${money(o.dep)}`);if(o.tip)L.push(`Tip: ${money(o.tip)}`);
+  L.push(o.status==="paid"?`Paid${o.pay?" by "+o.pay:""}. Thank you!`:`Amount due: ${money(t-o.dep+o.tip)}`);copy(L.join("\n"),"Receipt")});
+
+// schedule / list events
+function advance(id,st){const j=S.jobs.get(id);if(!j)return;const o={...j,status:st};if(st==="paid")o.paidOn=today();save("jobs",o);autoReach(o.customerId);toast(`${custOf(j)?.name||"Job"}: ${ST[st]}`,()=>save("jobs",j))}
+document.querySelector("main").addEventListener("click",e=>{const t=e.target;
+  const nx=t.closest("[data-next]");if(nx){advance(nx.closest("[data-j]").dataset.j,nx.dataset.next);return}
+  const iv=t.closest("[data-inv]");if(iv){openInv(iv.dataset.inv);return}
+  const ca=t.closest("a[data-conf]");if(ca){const id=ca.dataset.conf;setTimeout(()=>{const j=S.jobs.get(id);if(j&&!j.confSent)save("jobs",{...j,confSent:true})},400);return}
+  if(t.dataset.confcopy){const j=S.jobs.get(t.dataset.confcopy);if(j){copy(confText(j),"Confirmation text");if(!j.confSent)save("jobs",{...j,confSent:true})}return}
+  const jr=t.closest(".job[data-j]");if(jr&&!t.closest("button,a")){openJ(jr.dataset.j);return}
+  const dy=t.closest("[data-day]");if(dy){const h=$("d-"+dy.dataset.day);if(h)h.scrollIntoView({behavior:"smooth",block:"start"});else openJ(null,{date:dy.dataset.day});return}
+  const cr=t.closest("tr[data-c]");if(cr){openC(cr.dataset.c);return}
+  if(t.dataset.open)return openJ(t.dataset.open);if(t.dataset.paid)return advance(t.dataset.paid,"paid");if(t.dataset.book)return advance(t.dataset.book,"booked");
+  if(t.dataset.reached){const c=S.customers.get(t.dataset.reached);save("customers",{...c,reach:"",reachWhy:""});toast(`Marked ${c.name} as reached`,()=>save("customers",c));return}
+  if(t.dataset.rbcopy)return copy(rebookText(S.customers.get(t.dataset.rbcopy)),"Rebook text");if(t.dataset.rbbook)return openJ(null,{customerId:t.dataset.rbbook,vehicleId:S.customers.get(t.dataset.rbbook)?.vehicles?.[0]?.id});
+  if(t.dataset.sdel){const s=S.services.get(t.dataset.sdel);drop("services",s.id);toast(`Removed ${s.name}`,()=>save("services",s))}});
+document.querySelector("main").addEventListener("keydown",e=>{const jr=e.target.closest?.(".job[data-j]");if(jr&&e.key==="Enter"&&e.target===jr)openJ(jr.dataset.j)});
+$("stab").addEventListener("change",e=>{const i=e.target,r=i.closest("tr[data-s]");if(!r)return;const s=S.services.get(r.dataset.s);if(!s)return;const f=i.dataset.f;save("services",{...s,[f]:f==="name"?i.value.trim():+i.value||0})});
+$("addSvc").addEventListener("click",()=>{const o={id:nid(),name:"New service",p_car:0,p_suv:0,p_truck:0,mins:60,order:S.services.size+1};save("services",o);setTimeout(()=>{const r=$("stab").querySelector(`[data-s="${o.id}"] input`);if(r){r.focus();r.select()}},0)});
+$("setBiz").addEventListener("change",()=>save("settings",{...set(),id:"main",biz:$("setBiz").value.trim()}));
+$("setRb").addEventListener("change",()=>save("settings",{...set(),id:"main",rebookDays:Math.max(7,+$("setRb").value||60)}));
+$("q").addEventListener("input",render);
+document.addEventListener("click",e=>{const b=e.target.closest(".quick [data-add]");if(!b)return;const inp=$(b.parentElement.dataset.for);const n=+b.dataset.add;inp.value=n?addD(today(),n):""});
+$("oDa").max=today();
+$("fO").addEventListener("submit",e=>{e.preventDefault();const name=$("oName").value.trim();if(!name)return $("oName").focus();
+  const v={id:nid(),year:$("oYr").value.trim(),make:$("oMk").value.trim(),model:$("oMd").value.trim(),color:$("oCo").value.trim(),size:$("oSz").value,plate:""};
+  const c={id:nid(),created:Date.now(),old:true,name,phone:$("oPh").value.trim(),email:$("oEm").value.trim(),source:$("oSrc").value,address:"",notes:$("oNo").value,reach:$("oRe").value,reachWhy:$("oRw").value.trim(),vehicles:(v.year||v.make||v.model)?[v]:[]};
+  save("customers",c);let j=null;const d=$("oDa").value;
+  if(d){const items=[...$("oSv").querySelectorAll("input:checked")].map(i=>{const x=S.services.get(i.dataset.sid);return{sid:x.id,name:x.name,price:price(x,v.size),mins:+x.mins||0,size:v.size}});
+    const sum=items.reduce((t,i)=>t+i.price,0),amt=$("oAmt").value===""?sum:+$("oAmt").value||0;
+    j={id:nid(),created:Date.now(),customerId:c.id,vehicleId:c.vehicles[0]?.id||"",date:d,time:"",where:"shop",address:"",status:"paid",paidOn:d,items,adj:amt-sum,tip:0,dep:0,pay:"",notes:"Past visit, added later",past:true};save("jobs",j);autoReach(c.id)}
+  $("fO").reset();$("oName").focus();toast(`Added ${name}`,()=>{drop("customers",c.id);if(j)drop("jobs",j.id)})});
+$("fO").addEventListener("reset",()=>setTimeout(render,0));
+$("oList").addEventListener("click",e=>{const r=e.target.closest("[data-oc]");if(r)openC(r.dataset.oc)});
+$("newCust").addEventListener("click",()=>openC(null));
+$("newJob").addEventListener("click",()=>openJ(null));
+document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>b.closest("dialog").close()));
+$("tUndo").addEventListener("click",()=>{if(undoFn)undoFn();undoFn=null;$("toast").classList.remove("on")});
+
+render();
+
+// due-date notifications (desktop app only)
+function notifyDue(list){if(!desk||!loaded)return;const td=today();
+  for(const c of list){const key="hsNotified:"+c.id+":"+c.reach+":"+td;let seen=false;try{seen=!!localStorage.getItem(key)}catch(e){}
+    if(seen)continue;try{localStorage.setItem(key,"1")}catch(e){}
+    desk.notification.show({body:`To do today: reach out to ${c.name}${c.reachWhy?" ("+c.reachWhy+")":""}`.slice(0,300)}).catch(()=>{})}}
+setInterval(()=>{if(loaded)render()},5*60*1000);
+
+// desktop install
+(async()=>{try{const dk=window.claude&&await window.claude.use("desktop");if(!dk)return;if(dk.notification){desk=dk;render()}if(dk.app&&dk.app.dock){const cv=document.createElement("canvas");cv.width=cv.height=256;const g=cv.getContext("2d");g.fillStyle="#101418";g.beginPath();g.roundRect(0,0,256,256,56);g.fill();[[40,150,52],[102,110,92],[164,70,132]].forEach(([x,y,h],i)=>{g.fillStyle=i===2?"#ffd84a":"#e9edf1";g.beginPath();g.roundRect(x,y,52,h,10);g.fill()});dk.app.dock.setIcon(cv.toDataURL("image/png")).catch(()=>{});return}if(!dk.install)return;const b=$("install");
+  const st=await dk.install.state();
+  if(st==="available"){b.hidden=false;b.onclick=async()=>{try{const r=await dk.install.request();if(r==="installed"&&dk.install.open){b.textContent="Open app";b.onclick=()=>dk.install.open()}}catch(e){toast("Install didn't finish")}}}
+  else if(st==="installed"&&dk.install.open){b.hidden=false;b.textContent="Open app";b.onclick=()=>dk.install.open()}
+}catch(e){}})();
+
+// storage
+const timer=setTimeout(()=>{if(!db)warn("Can't reach saved data right now. Changes you make will only last until you close this page.")},10000);
+(async()=>{try{const c=window.claude;const d=c&&await c.use("db");if(!d){clearTimeout(timer);warn("Sign in to claude.ai to save your data. Changes here only last until you close this page.");return}
+  db=d;let left=4;
+  for(const col of ["customers","jobs","services","settings"]){db.collection(col).onSnapshot(snap=>{S[col]=new Map(snap.docs.map(x=>[x.id,{...x.data(),id:x.id}]));if(left&&!--left){clearTimeout(timer);loaded=true}render()},err=>{clearTimeout(timer);warn("Could not load "+col+": "+(err?.message||err))})}
+}catch(e){clearTimeout(timer);warn("Saved data unavailable: "+(e?.message||e))}})();
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</body>
+</html>
+
+</body></html>
